@@ -37,7 +37,18 @@ public sealed class StorageScanner
             {
                 var fullPath = Path.GetFullPath(root);
                 if (Directory.Exists(fullPath))
-                    pending.Push(fullPath);
+                {
+                    var attributes = File.GetAttributes(fullPath);
+                    if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    {
+                        pathsSkipped++;
+                        issues.Add(new StorageScanIssue(fullPath, "Reparse-point folders are skipped to avoid following links outside the selected scope."));
+                    }
+                    else
+                    {
+                        pending.Push(fullPath);
+                    }
+                }
                 else
                 {
                     pathsSkipped++;
@@ -123,6 +134,5 @@ public sealed class StorageScanner
             or IOException
             or SecurityException
             or ArgumentException
-            or NotSupportedException
-            ;
+            or NotSupportedException;
 }
