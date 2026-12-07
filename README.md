@@ -4,7 +4,7 @@
 
 ClearSpace is a Windows-first storage intelligence and cleanup application. It is designed to explain where storage is going, surface actionable opportunities, and keep the user in control of every destructive operation.
 
-> Status: Early development. The repository currently contains the project plan and architecture direction. Cleanup functionality is not yet implemented.
+ > Status: Early development. The first read-only .NET storage inventory core is now in place. There is no desktop interface or cleanup functionality yet.
 
 ## Product goals
 
@@ -35,8 +35,9 @@ The exact UI framework and supported Windows versions will be finalized as imple
 
 ## Development roadmap
 
-- [ ] Establish the solution structure and automated build/test workflow
-- [ ] Implement cancellable filesystem inventory with permission-safe error handling
+- [x] Establish the initial .NET 8 core project structure
+- [x] Implement cancellable, read-only filesystem inventory with permission-safe error handling and reparse-point skipping
+- [ ] Add automated build/test workflow and unit tests
 - [ ] Add folder aggregation and largest-file analysis
 - [ ] Add hash-confirmed duplicate detection
 - [ ] Build a review-first cleanup planner
@@ -45,7 +46,7 @@ The exact UI framework and supported Windows versions will be finalized as imple
 
 ## Development
 
-The application is under active development. Do not use this project to delete files or rely on it for cleanup until the relevant functionality is implemented, tested, and documented.
+The initial `src/ClearSpace.Core` library scans explicitly selected folders, reports discovered files and inaccessible paths, supports cancellation and progress reporting, and skips reparse points rather than following junctions or symbolic links. It does not delete, move, or modify files. A .NET SDK build and automated tests have not yet been run in this environment. Do not use this project to delete files or rely on it for cleanup until the relevant functionality is implemented, tested, and documented.
 
 ## License
 
