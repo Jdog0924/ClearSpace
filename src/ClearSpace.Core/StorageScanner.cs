@@ -124,5 +124,5 @@ public sealed class StorageScanner
             or SecurityException
             or ArgumentException
             or NotSupportedException
-            or PathTooLongException;
+            ;
 }
