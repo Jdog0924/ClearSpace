@@ -4,7 +4,7 @@
 
 ClearSpace is a Windows-first storage intelligence and cleanup application. It is designed to explain where storage is going, surface actionable opportunities, and keep the user in control of every destructive operation.
 
- > Status: Early development. The first read-only .NET storage inventory core is now in place. There is no desktop interface or cleanup functionality yet.
+> Status: Early development. The first read-only .NET storage inventory core is now in place. There is no desktop interface or cleanup functionality yet.
 
 ## Product goals
 
@@ -38,7 +38,8 @@ The exact UI framework and supported Windows versions will be finalized as imple
 - [x] Establish the initial .NET 8 core project structure
 - [x] Implement cancellable, read-only filesystem inventory with permission-safe error handling and reparse-point skipping
 - [ ] Add automated build/test workflow and unit tests
-- [ ] Add folder aggregation and largest-file analysis
+- [x] Provide a largest-files query from the inventory result
+- [ ] Add folder aggregation
 - [ ] Add hash-confirmed duplicate detection
 - [ ] Build a review-first cleanup planner
 - [ ] Add safe Recycle Bin integration and operation reporting
