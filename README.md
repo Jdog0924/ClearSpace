@@ -39,7 +39,7 @@ The exact UI framework and supported Windows versions will be finalized as imple
 - [x] Implement cancellable, read-only filesystem inventory with permission-safe error handling and reparse-point skipping
 - [ ] Add automated build/test workflow and unit tests
 - [x] Provide a largest-files query from the inventory result
-- [ ] Add folder aggregation
+- [x] Add read-only folder aggregation with direct and descendant totals
 - [ ] Add hash-confirmed duplicate detection
 - [ ] Build a review-first cleanup planner
 - [ ] Add safe Recycle Bin integration and operation reporting
@@ -47,7 +47,7 @@ The exact UI framework and supported Windows versions will be finalized as imple
 
 ## Development
 
-The initial `src/ClearSpace.Core` library scans explicitly selected folders, reports discovered files and inaccessible paths, supports cancellation and progress reporting, and skips reparse points rather than following junctions or symbolic links. It does not delete, move, or modify files. A .NET SDK build and automated tests have not yet been run in this environment. Do not use this project to delete files or rely on it for cleanup until the relevant functionality is implemented, tested, and documented.
+The `src/ClearSpace.Core` library scans explicitly selected folders, reports discovered files and inaccessible paths, supports cancellation and progress reporting, skips reparse points rather than following junctions or symbolic links, and calculates direct plus descendant folder usage from scan results. It does not delete, move, or modify files. A .NET SDK build and automated tests have not yet been run in this environment. Folder aggregation is a pure in-memory operation over scan results and does not access or modify the filesystem. Do not use this project to delete files or rely on it for cleanup until the relevant functionality is implemented, tested, and documented.
 
 ## License
 
