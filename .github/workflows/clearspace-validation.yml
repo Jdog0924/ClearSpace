@@ -1,0 +1,23 @@
+name: ClearSpace validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build core
+        run: dotnet build src/ClearSpace.Core/ClearSpace.Core.csproj --configuration Release
+      - name: Run core checks
+        run: dotnet run --project tests/ClearSpace.Core.Tests/ClearSpace.Core.Tests.csproj --configuration Release
