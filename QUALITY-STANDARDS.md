@@ -77,3 +77,20 @@ Before merging a material change:
 - Review the diff for secrets, debug endpoints, accidental personal data, and unrelated changes.
 - Verify desktop and mobile rendering, keyboard focus, console/network errors, and the main user journey.
 - Keep unresolved high-severity security, privacy, payment, and data-loss risks documented and block production launch when appropriate.
+
+
+## 8. Advanced attack-surface checks
+
+When the relevant technology exists in a project, include these checks in the threat model and tests:
+
+- **OAuth, OIDC, and SAML:** validate signature, issuer, audience, recipient, nonce, state, PKCE verifier, exact redirect URI, expiry, and replay protection. Reject unsigned or algorithm-confused assertions and untrusted identity claims.
+- **JWT and session tokens:** pin accepted algorithms, validate issuer/audience/expiry, use cryptographically secure randomness, rotate and revoke credentials safely, and never use `Math.random()` for security tokens. Use constant-time comparison where secret comparison is required.
+- **One-time codes and rewards:** enforce expiry, attempt limits, server-side verification, single-use semantics, and atomic redemption so codes, coupons, and rewards cannot be replayed.
+- **HTTP edge and proxies:** test host-header trust, forwarded-header validation, request smuggling, proxy bypass, CORS, open redirects, header injection, cache poisoning, and correct cache variation for authenticated content.
+- **Network requests:** prevent SSRF with destination allowlists, DNS/IP validation, redirect controls, and blocked private/metadata ranges. Do not trust user-provided URLs or fetch targets.
+- **Regex and parsers:** bound input length and execution time, avoid catastrophic-backtracking regexes, disable XML external entities, and safely inspect archives and nested documents.
+- **WebSockets and realtime channels:** authenticate the handshake, validate Origin, authorize every subscription/message, enforce size and rate limits, and revoke access after sign-out or permission changes.
+- **Prototype pollution and object keys:** validate object schemas, use safe object construction, and reject dangerous keys such as `__proto__`, `prototype`, and `constructor` where user-controlled maps are accepted.
+- **Usernames and Unicode:** normalize consistently, cap length, reject control characters and unsafe markup, consider confusable characters in identity-critical names, and escape all display contexts.
+- **Database views and functions:** test row-level security through views, joins, stored procedures, service roles, and alternate query paths. A UI filter is never a substitute for database authorization.
+- **Operational resilience:** test resource exhaustion, oversized payloads, slow clients, regex-heavy input, repeated login attempts, and abuse from multiple serverless instances. In-memory throttles alone are not a durable distributed rate limit.
