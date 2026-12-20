@@ -49,6 +49,7 @@ public static class StorageFolderAggregator
             var containingRoots = roots
                 .Where(root => IsWithinRoot(Path.TrimEndingDirectorySeparator(directory), root))
                 .ToArray();
+            var countedFoldersForFile = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var matchingRoot in containingRoots)
             {
                 var current = Path.TrimEndingDirectorySeparator(directory);
@@ -60,13 +61,16 @@ public static class StorageFolderAggregator
                         folders.Add(current, totals);
                     }
 
-                    totals.TotalFileCount = checked(totals.TotalFileCount + 1);
-                    totals.TotalBytes = checked(totals.TotalBytes + file.Length);
-
-                    if (string.Equals(current, Path.TrimEndingDirectorySeparator(directory), StringComparison.OrdinalIgnoreCase))
+                    if (countedFoldersForFile.Add(current))
                     {
-                        totals.DirectFileCount = checked(totals.DirectFileCount + 1);
-                        totals.DirectBytes = checked(totals.DirectBytes + file.Length);
+                        totals.TotalFileCount = checked(totals.TotalFileCount + 1);
+                        totals.TotalBytes = checked(totals.TotalBytes + file.Length);
+
+                        if (string.Equals(current, Path.TrimEndingDirectorySeparator(directory), StringComparison.OrdinalIgnoreCase))
+                        {
+                            totals.DirectFileCount = checked(totals.DirectFileCount + 1);
+                            totals.DirectBytes = checked(totals.DirectBytes + file.Length);
+                        }
                     }
 
                     if (string.Equals(current, matchingRoot, StringComparison.OrdinalIgnoreCase))
