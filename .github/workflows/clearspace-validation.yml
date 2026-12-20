@@ -25,7 +25,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Build core
-        run: dotnet build src/ClearSpace.Core/ClearSpace.Core.csproj --configuration Release --no-restore
+        run: dotnet build src/ClearSpace.Core/ClearSpace.Core.csproj --configuration Release
       - name: Restore and build
         run: dotnet restore tests/ClearSpace.Core.Tests/ClearSpace.Core.Tests.csproj
       - name: Run core checks
