@@ -46,36 +46,42 @@ public static class StorageFolderAggregator
             if (directory is null)
                 continue;
 
-            var matchingRoot = FindContainingRoot(directory, roots);
-            if (matchingRoot is null)
-                continue;
-
-            var current = Path.TrimEndingDirectorySeparator(directory);
-            while (IsWithinRoot(current, matchingRoot))
+            var containingRoots = roots
+                .Where(root => IsWithinRoot(Path.TrimEndingDirectorySeparator(directory), root))
+                .ToArray();
+            var countedFoldersForFile = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var matchingRoot in containingRoots)
             {
-                if (!folders.TryGetValue(current, out var totals))
+                var current = Path.TrimEndingDirectorySeparator(directory);
+                while (IsWithinRoot(current, matchingRoot))
                 {
-                    totals = new FolderTotals(current);
-                    folders.Add(current, totals);
+                    if (!folders.TryGetValue(current, out var totals))
+                    {
+                        totals = new FolderTotals(current);
+                        folders.Add(current, totals);
+                    }
+
+                    if (countedFoldersForFile.Add(current))
+                    {
+                        totals.TotalFileCount = checked(totals.TotalFileCount + 1);
+                        totals.TotalBytes = checked(totals.TotalBytes + file.Length);
+
+                        if (string.Equals(current, Path.TrimEndingDirectorySeparator(directory), StringComparison.OrdinalIgnoreCase))
+                        {
+                            totals.DirectFileCount = checked(totals.DirectFileCount + 1);
+                            totals.DirectBytes = checked(totals.DirectBytes + file.Length);
+                        }
+                    }
+
+                    if (string.Equals(current, matchingRoot, StringComparison.OrdinalIgnoreCase))
+                        break;
+
+                    var parent = Path.GetDirectoryName(current);
+                    if (parent is null || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
+                        break;
+
+                    current = Path.TrimEndingDirectorySeparator(parent);
                 }
-
-                totals.TotalFileCount = checked(totals.TotalFileCount + 1);
-                totals.TotalBytes = checked(totals.TotalBytes + file.Length);
-
-                if (string.Equals(current, Path.TrimEndingDirectorySeparator(directory), StringComparison.OrdinalIgnoreCase))
-                {
-                    totals.DirectFileCount = checked(totals.DirectFileCount + 1);
-                    totals.DirectBytes = checked(totals.DirectBytes + file.Length);
-                }
-
-                if (string.Equals(current, matchingRoot, StringComparison.OrdinalIgnoreCase))
-                    break;
-
-                var parent = Path.GetDirectoryName(current);
-                if (parent is null || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
-                    break;
-
-                current = Path.TrimEndingDirectorySeparator(parent);
             }
         }
 
@@ -88,17 +94,6 @@ public static class StorageFolderAggregator
                 folder.TotalBytes))
             .OrderBy(folder => folder.FullPath, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-    }
-
-    private static string? FindContainingRoot(string directory, IReadOnlyList<string> roots)
-    {
-        foreach (var root in roots)
-        {
-            if (IsWithinRoot(Path.TrimEndingDirectorySeparator(directory), root))
-                return root;
-        }
-
-        return null;
     }
 
     private static bool IsWithinRoot(string path, string root)

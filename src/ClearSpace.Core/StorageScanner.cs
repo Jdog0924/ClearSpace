@@ -72,6 +72,23 @@ public sealed class StorageScanner
             directoriesVisited++;
             try
             {
+                // Re-check immediately before enumeration. A folder can be replaced
+                // after it was queued, so the earlier check is not sufficient.
+                var directoryAttributes = File.GetAttributes(directory);
+                if ((directoryAttributes & FileAttributes.ReparsePoint) != 0)
+                {
+                    pathsSkipped++;
+                    issues.Add(new StorageScanIssue(directory, "Reparse-point folders are skipped to avoid following links outside the selected scope."));
+                    continue;
+                }
+
+                if ((directoryAttributes & FileAttributes.Directory) == 0)
+                {
+                    pathsSkipped++;
+                    issues.Add(new StorageScanIssue(directory, "The folder changed or is no longer a directory."));
+                    continue;
+                }
+
                 foreach (var path in Directory.EnumerateFileSystemEntries(directory))
                 {
                     cancellationToken.ThrowIfCancellationRequested();

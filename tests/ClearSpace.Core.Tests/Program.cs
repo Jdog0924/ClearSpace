@@ -5,7 +5,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("folder totals include direct files and descendants", TestFolderTotals),
     ("empty roots return no folder summaries", TestEmptyRoots),
     ("files outside the selected root are excluded", TestRootBoundary),
+    ("overlapping selected roots retain correct parent totals", TestOverlappingRoots),
     ("scanner inventories files and reports progress", TestScanner),
+    ("scanner skips symbolic-link directories", TestScannerSkipsReparsePoints),
     ("scanner honors cancellation", TestCancellation),
 };
 
@@ -55,6 +57,28 @@ static Task TestFolderTotals()
     return Task.CompletedTask;
 }
 
+static Task TestOverlappingRoots()
+{
+    var root = Path.Combine(Path.GetTempPath(), "clearspace-tests", "overlap");
+    var child = Path.Combine(root, "child");
+    var scan = new StorageScanResult(
+        new[]
+        {
+            Entry(Path.Combine(root, "top.txt"), 10),
+            Entry(Path.Combine(child, "nested.txt"), 25),
+        },
+        Array.Empty<StorageScanIssue>(), 0, 0);
+
+    var summaries = StorageFolderAggregator.Aggregate(scan, new[] { root, child });
+    var rootSummary = Find(summaries, root);
+    var childSummary = Find(summaries, child);
+    Equal(2L, rootSummary.TotalFileCount, "parent total file count");
+    Equal(35L, rootSummary.TotalBytes, "parent total bytes");
+    Equal(1L, childSummary.TotalFileCount, "child total file count");
+    Equal(25L, childSummary.TotalBytes, "child total bytes");
+    return Task.CompletedTask;
+}
+
 static Task TestEmptyRoots()
 {
     var scan = new StorageScanResult(Array.Empty<StorageFileEntry>(), Array.Empty<StorageScanIssue>(), 0, 0);
@@ -96,6 +120,34 @@ static async Task TestScanner()
     finally
     {
         Directory.Delete(root, recursive: true);
+    }
+}
+
+static async Task TestScannerSkipsReparsePoints()
+{
+    var temp = Path.Combine(Path.GetTempPath(), "clearspace-tests", Guid.NewGuid().ToString("N"));
+    var root = Path.Combine(temp, "root");
+    var outside = Path.Combine(temp, "outside");
+    Directory.CreateDirectory(root);
+    Directory.CreateDirectory(outside);
+    var link = Path.Combine(root, "linked");
+    try
+    {
+        await File.WriteAllTextAsync(Path.Combine(root, "inside.txt"), "inside");
+        await File.WriteAllTextAsync(Path.Combine(outside, "outside.txt"), "outside");
+        Directory.CreateSymbolicLink(link, outside);
+
+        var result = await new StorageScanner().ScanAsync(new[] { root });
+        Equal(1, result.Files.Count, "only the file inside the selected folder should be discovered");
+        True(result.Files.All(file => file.FullPath.StartsWith(root, StringComparison.OrdinalIgnoreCase)), "the scanner must not return files from the link target");
+        True(result.PathsSkipped >= 1, "the symbolic link should be counted as skipped");
+    }
+    finally
+    {
+        if (Directory.Exists(link)) Directory.Delete(link);
+        if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        if (Directory.Exists(outside)) Directory.Delete(outside, recursive: true);
+        if (Directory.Exists(temp)) Directory.Delete(temp, recursive: true);
     }
 }
 
