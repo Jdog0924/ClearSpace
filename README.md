@@ -40,14 +40,14 @@ The exact UI framework and supported Windows versions will be finalized as imple
 - [x] Add a dependency-free core test harness and GitHub Actions build/test workflow (hosted run #2 passed)
 - [x] Provide a largest-files query from the inventory result
 - [x] Add read-only folder aggregation with direct and descendant totals
-- [ ] Add hash-confirmed duplicate detection
+- [x] Add hash-confirmed duplicate detection
 - [ ] Build a review-first cleanup planner
 - [ ] Add safe Recycle Bin integration and operation reporting
 - [ ] Add interactive storage visualization and polished desktop UX
 
 ## Development
 
-The `src/ClearSpace.Core` library scans explicitly selected folders, reports discovered files and inaccessible paths, supports cancellation and progress reporting, skips reparse points rather than following junctions or symbolic links, and calculates direct plus descendant folder usage from scan results. It does not delete, move, or modify files. A dependency-free test harness and GitHub Actions workflow have been added. Hosted workflow run #2 completed successfully on December 10, 2026, including the .NET 8 core build and all five core checks. A local .NET SDK build has not been run in this environment. Folder aggregation is a pure in-memory operation over scan results and does not access or modify the filesystem. Do not use this project to delete files or rely on it for cleanup until the relevant functionality is implemented, tested, and documented.
+The `src/ClearSpace.Core` library scans explicitly selected folders, reports discovered files and inaccessible paths, supports cancellation and progress reporting, skips reparse points rather than following junctions or symbolic links, calculates direct plus descendant folder usage from scan results, and identifies byte-for-byte duplicate files using size grouping followed by streamed SHA-256 hashing. It does not delete, move, or modify files. A dependency-free test harness and GitHub Actions workflow have been added. Hosted workflow run #2 completed successfully on December 10, 2026, including the .NET 8 core build and all five core checks. A local .NET SDK build has not been run in this environment. Folder aggregation is a pure in-memory operation over scan results and does not access or modify the filesystem. Do not use this project to delete files or rely on it for cleanup until the relevant functionality is implemented, tested, and documented.
 
 ## License
 
