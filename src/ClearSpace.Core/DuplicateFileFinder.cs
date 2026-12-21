@@ -28,7 +28,7 @@ public sealed class DuplicateFileFinder
             .GroupBy(file => file.Length)
             .Where(group => group.Count() > 1)
             .SelectMany(group => group)
-            .GroupBy(file => Path.GetFullPath(file.FullPath), pathComparer)
+            .GroupBy(file => file.FullPath, pathComparer)
             .Select(group => group.First())
             .OrderBy(file => file.Length)
             .ThenBy(file => file.FullPath, pathComparer)
