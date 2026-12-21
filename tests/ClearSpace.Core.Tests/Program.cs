@@ -6,6 +6,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("empty roots return no folder summaries", TestEmptyRoots),
     ("files outside the selected root are excluded", TestRootBoundary),
     ("scanner inventories files and reports progress", TestScanner),
+    ("duplicate detection confirms matches with SHA-256", TestDuplicateDetection),
+    ("duplicate detection honors cancellation", TestDuplicateCancellation),
     ("scanner honors cancellation", TestCancellation),
 };
 
@@ -111,6 +113,73 @@ static async Task TestCancellation()
     catch (OperationCanceledException)
     {
         // Expected: a cancelled scan must not return a partial success result.
+    }
+}
+
+static async Task TestDuplicateDetection()
+{
+    var root = Path.Combine(Path.GetTempPath(), "clearspace-duplicates", Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(root);
+    try
+    {
+        var first = Path.Combine(root, "first.txt");
+        var copy = Path.Combine(root, "copy.txt");
+        var different = Path.Combine(root, "different.txt");
+        var unique = Path.Combine(root, "unique.txt");
+
+        await File.WriteAllTextAsync(first, "same");
+        await File.WriteAllTextAsync(copy, "same");
+        await File.WriteAllTextAsync(different, "else");
+        await File.WriteAllTextAsync(unique, "different size");
+
+        var entries = new[] { first, copy, different, unique }
+            .Select(path =>
+            {
+                var info = new FileInfo(path);
+                return new StorageFileEntry(
+                    info.FullName,
+                    info.Name,
+                    info.Length,
+                    new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero));
+            })
+            .ToArray();
+
+        var scan = new StorageScanResult(entries, Array.Empty<StorageScanIssue>(), 0, 0);
+        var result = await new DuplicateFileFinder().FindAsync(scan);
+
+        Equal(1, result.Groups.Count, "duplicate group count");
+        Equal(2, result.Groups[0].Files.Count, "matching file count");
+        Equal(4L, result.Groups[0].ReclaimableBytes, "reclaimable bytes");
+        Equal(4L, result.TotalReclaimableBytes, "total reclaimable bytes");
+        Equal(3, result.FilesHashed, "same-size candidates hashed");
+        True(result.Groups[0].Sha256.Length == 64, "SHA-256 should be represented by 64 hex characters");
+        Equal("same", await File.ReadAllTextAsync(first), "original file remains unchanged");
+        Equal("same", await File.ReadAllTextAsync(copy), "duplicate file remains unchanged");
+    }
+    finally
+    {
+        Directory.Delete(root, recursive: true);
+    }
+}
+
+static async Task TestDuplicateCancellation()
+{
+    using var cancellation = new CancellationTokenSource();
+    cancellation.Cancel();
+    var scan = new StorageScanResult(
+        Array.Empty<StorageFileEntry>(),
+        Array.Empty<StorageScanIssue>(),
+        0,
+        0);
+
+    try
+    {
+        await new DuplicateFileFinder().FindAsync(scan, cancellationToken: cancellation.Token);
+        throw new InvalidOperationException("Expected cancellation.");
+    }
+    catch (OperationCanceledException)
+    {
+        // Expected: a cancelled duplicate check must not return a partial result.
     }
 }
 
