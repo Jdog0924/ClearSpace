@@ -8,6 +8,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("scanner inventories files and reports progress", TestScanner),
     ("duplicate detection confirms matches with SHA-256", TestDuplicateDetection),
     ("duplicate detection honors cancellation", TestDuplicateCancellation),
+    ("duplicate detection skips files removed after inventory", TestDuplicateMissingFile),
     ("scanner honors cancellation", TestCancellation),
 };
 
@@ -155,6 +156,45 @@ static async Task TestDuplicateDetection()
         True(result.Groups[0].Sha256.Length == 64, "SHA-256 should be represented by 64 hex characters");
         Equal("same", await File.ReadAllTextAsync(first), "original file remains unchanged");
         Equal("same", await File.ReadAllTextAsync(copy), "duplicate file remains unchanged");
+    }
+    finally
+    {
+        Directory.Delete(root, recursive: true);
+    }
+}
+
+static async Task TestDuplicateMissingFile()
+{
+    var root = Path.Combine(Path.GetTempPath(), "clearspace-missing-duplicate", Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(root);
+    try
+    {
+        var existing = Path.Combine(root, "existing.txt");
+        var removed = Path.Combine(root, "removed.txt");
+        await File.WriteAllTextAsync(existing, "same");
+        await File.WriteAllTextAsync(removed, "same");
+
+        StorageFileEntry ToEntry(string path)
+        {
+            var info = new FileInfo(path);
+            return new StorageFileEntry(
+                info.FullName,
+                info.Name,
+                info.Length,
+                new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero));
+        }
+
+        var scan = new StorageScanResult(
+            new[] { ToEntry(existing), ToEntry(removed) },
+            Array.Empty<StorageScanIssue>(),
+            0,
+            0);
+        File.Delete(removed);
+
+        var result = await new DuplicateFileFinder().FindAsync(scan);
+        Equal(0, result.Groups.Count, "missing file cannot form a duplicate group");
+        Equal(1, result.Issues.Count, "missing file is reported");
+        Equal(1, result.FilesHashed, "remaining file is still checked");
     }
     finally
     {
