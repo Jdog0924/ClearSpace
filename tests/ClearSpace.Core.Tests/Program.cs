@@ -10,6 +10,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("duplicate detection honors cancellation", TestDuplicateCancellation),
     ("duplicate detection skips files removed after inventory", TestDuplicateMissingFile),
     ("scanner honors cancellation", TestCancellation),
+    ("case-sensitive roots remain distinct and duplicate root spellings are deduplicated", TestCaseSensitivePaths),
 };
 
 var failures = new List<string>();
@@ -99,6 +100,45 @@ static async Task TestScanner()
     finally
     {
         Directory.Delete(root, recursive: true);
+    }
+}
+
+static async Task TestCaseSensitivePaths()
+{
+    if (!OperatingSystem.IsLinux())
+        return;
+
+    var parent = Path.Combine(Path.GetTempPath(), "clearspace-case", Guid.NewGuid().ToString("N"));
+    var upper = Path.Combine(parent, "Data");
+    var lower = Path.Combine(parent, "data");
+    Directory.CreateDirectory(upper);
+    Directory.CreateDirectory(lower);
+    try
+    {
+        await File.WriteAllTextAsync(Path.Combine(upper, "upper.txt"), "a");
+        await File.WriteAllTextAsync(Path.Combine(lower, "lower.txt"), "b");
+
+        var result = await new StorageScanner().ScanAsync(new[]
+        {
+            upper,
+            upper + Path.DirectorySeparatorChar,
+            lower,
+        });
+        Equal(2, result.Files.Count, "both case-distinct folders should be scanned once");
+
+        var summaries = StorageFolderAggregator.Aggregate(result, new[]
+        {
+            upper,
+            upper + Path.DirectorySeparatorChar,
+            lower,
+        });
+        Equal(2, summaries.Count, "case-distinct roots should remain separate");
+        Equal(1L, Find(summaries, upper).TotalFileCount, "upper root file count");
+        Equal(1L, Find(summaries, lower).TotalFileCount, "lower root file count");
+    }
+    finally
+    {
+        Directory.Delete(parent, recursive: true);
     }
 }
 
@@ -227,7 +267,7 @@ static StorageFileEntry Entry(string path, long length) =>
     new(path, Path.GetFileName(path), length, DateTimeOffset.UnixEpoch);
 
 static StorageFolderSummary Find(IReadOnlyList<StorageFolderSummary> summaries, string path) =>
-    summaries.Single(item => string.Equals(item.FullPath, Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)), StringComparison.OrdinalIgnoreCase));
+    summaries.Single(item => string.Equals(item.FullPath, Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
 
 static void Equal<T>(T expected, T actual, string description)
 {

@@ -21,18 +21,20 @@ public static class StorageFolderAggregator
         ArgumentNullException.ThrowIfNull(scan);
         ArgumentNullException.ThrowIfNull(selectedRoots);
 
+        var pathComparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         var roots = selectedRoots
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .Select(Path.GetFullPath)
             .Select(Path.TrimEndingDirectorySeparator)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Distinct(pathComparer)
             .OrderByDescending(path => path.Length)
             .ToArray();
 
         if (roots.Length == 0)
             return Array.Empty<StorageFolderSummary>();
 
-        var folders = new Dictionary<string, FolderTotals>(StringComparer.OrdinalIgnoreCase);
+        var folders = new Dictionary<string, FolderTotals>(pathComparer);
         foreach (var root in roots)
             folders.TryAdd(root, new FolderTotals(root));
 
@@ -62,17 +64,17 @@ public static class StorageFolderAggregator
                 totals.TotalFileCount = checked(totals.TotalFileCount + 1);
                 totals.TotalBytes = checked(totals.TotalBytes + file.Length);
 
-                if (string.Equals(current, Path.TrimEndingDirectorySeparator(directory), StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(current, Path.TrimEndingDirectorySeparator(directory), pathComparison))
                 {
                     totals.DirectFileCount = checked(totals.DirectFileCount + 1);
                     totals.DirectBytes = checked(totals.DirectBytes + file.Length);
                 }
 
-                if (string.Equals(current, matchingRoot, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(current, matchingRoot, pathComparison))
                     break;
 
                 var parent = Path.GetDirectoryName(current);
-                if (parent is null || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
+                if (parent is null || string.Equals(parent, current, pathComparison))
                     break;
 
                 current = Path.TrimEndingDirectorySeparator(parent);
@@ -86,7 +88,7 @@ public static class StorageFolderAggregator
                 folder.DirectBytes,
                 folder.TotalFileCount,
                 folder.TotalBytes))
-            .OrderBy(folder => folder.FullPath, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(folder => folder.FullPath, pathComparer)
             .ToArray();
     }
 
