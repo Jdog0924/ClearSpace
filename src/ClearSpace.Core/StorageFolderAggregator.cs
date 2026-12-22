@@ -22,7 +22,7 @@ public static class StorageFolderAggregator
         ArgumentNullException.ThrowIfNull(selectedRoots);
 
         var pathComparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-        var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var pathComparison = OperatingSystem.IsWindows() ? pathComparison : StringComparison.Ordinal;
         var roots = selectedRoots
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .Select(Path.GetFullPath)
@@ -70,11 +70,11 @@ public static class StorageFolderAggregator
                     totals.DirectBytes = checked(totals.DirectBytes + file.Length);
                 }
 
-                if (string.Equals(current, matchingRoot, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(current, matchingRoot, pathComparison))
                     break;
 
                 var parent = Path.GetDirectoryName(current);
-                if (parent is null || string.Equals(parent, current, StringComparison.OrdinalIgnoreCase))
+                if (parent is null || string.Equals(parent, current, pathComparison))
                     break;
 
                 current = Path.TrimEndingDirectorySeparator(parent);
