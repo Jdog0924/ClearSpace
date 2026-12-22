@@ -18,7 +18,8 @@ public sealed class StorageScanner
         var files = new List<StorageFileEntry>();
         var issues = new List<StorageScanIssue>();
         var pending = new Stack<string>();
-        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var pathComparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var visited = new HashSet<string>(pathComparer);
         long directoriesVisited = 0;
         long pathsSkipped = 0;
         long bytesDiscovered = 0;
@@ -35,7 +36,7 @@ public sealed class StorageScanner
 
             try
             {
-                var fullPath = Path.GetFullPath(root);
+                var fullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
                 if (Directory.Exists(fullPath))
                 {
                     var attributes = File.GetAttributes(fullPath);
