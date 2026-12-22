@@ -22,7 +22,7 @@ public static class StorageFolderAggregator
         ArgumentNullException.ThrowIfNull(selectedRoots);
 
         var pathComparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
-        var pathComparison = OperatingSystem.IsWindows() ? pathComparison : StringComparison.Ordinal;
+        var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         var roots = selectedRoots
             .Where(path => !string.IsNullOrWhiteSpace(path))
             .Select(Path.GetFullPath)
@@ -108,7 +108,7 @@ public static class StorageFolderAggregator
         var relative = Path.GetRelativePath(root, path);
         return !Path.IsPathRooted(relative)
             && relative != ".."
-            && !relative.StartsWith(".." + Path.DirectorySeparatorChar, pathComparison)
+            && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
             && !relative.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal);
     }
 
