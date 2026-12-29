@@ -32,7 +32,11 @@ public static class StorageFileTypeAggregator
 
     private static string GetExtension(StorageFileEntry file)
     {
-        var extension = Path.GetExtension(file.Name);
+        var name = Path.GetFileName(file.Name);
+        if (name.StartsWith(".", StringComparison.Ordinal) && name.IndexOf('.', 1) < 0)
+            return NoExtensionLabel;
+
+        var extension = Path.GetExtension(name);
         return string.IsNullOrEmpty(extension)
             ? NoExtensionLabel
             : extension.ToUpperInvariant();
