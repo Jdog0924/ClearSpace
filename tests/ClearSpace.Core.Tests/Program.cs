@@ -4,6 +4,7 @@ var tests = new (string Name, Func<Task> Run)[]
 {
     ("folder totals include direct files and descendants", TestFolderTotals),
     ("empty roots return no folder summaries", TestEmptyRoots),
+    ("file type totals group extensions and account for extensionless files", TestFileTypeTotals),
     ("files outside the selected root are excluded", TestRootBoundary),
     ("scanner inventories files and reports progress", TestScanner),
     ("duplicate detection confirms matches with SHA-256", TestDuplicateDetection),
@@ -63,6 +64,37 @@ static Task TestEmptyRoots()
 {
     var scan = new StorageScanResult(Array.Empty<StorageFileEntry>(), Array.Empty<StorageScanIssue>(), 0, 0);
     Equal(0, StorageFolderAggregator.Aggregate(scan, Array.Empty<string>()).Count, "empty roots");
+    return Task.CompletedTask;
+}
+
+static Task TestFileTypeTotals()
+{
+    var root = Path.Combine(Path.GetTempPath(), "clearspace-file-types");
+    var scan = new StorageScanResult(
+        new[]
+        {
+            Entry(Path.Combine(root, "notes.txt"), 12),
+            Entry(Path.Combine(root, "readme.TXT"), 8),
+            Entry(Path.Combine(root, "photo.png"), 40),
+            Entry(Path.Combine(root, "archive"), 5),
+            Entry(Path.Combine(root, ".gitignore"), 3),
+            Entry(Path.Combine(root, "empty.log"), 0),
+            Entry(Path.Combine(root, "invalid.bin"), -1),
+        },
+        Array.Empty<StorageScanIssue>(), 0, 0);
+
+    var summaries = StorageFileTypeAggregator.Aggregate(scan);
+    Equal(4, summaries.Count, "extension group count");
+    Equal(".PNG", summaries[0].Extension, "largest extension group first");
+    Equal(1L, summaries[0].FileCount, "PNG file count");
+    Equal(40L, summaries[0].TotalBytes, "PNG bytes");
+    Equal(".TXT", summaries[1].Extension, "extensions are normalized");
+    Equal(2L, summaries[1].FileCount, "TXT file count");
+    Equal(20L, summaries[1].TotalBytes, "TXT bytes");
+    Equal("[No extension]", summaries.Single(item => item.Extension == "[No extension]").Extension, "extensionless label");
+    Equal(2L, summaries.Single(item => item.Extension == "[No extension]").FileCount, "extensionless and dotfile count");
+    Equal(8L, summaries.Single(item => item.Extension == "[No extension]").TotalBytes, "extensionless bytes");
+    Equal(0L, summaries.Single(item => item.Extension == ".LOG").TotalBytes, "zero-byte files remain represented");
     return Task.CompletedTask;
 }
 

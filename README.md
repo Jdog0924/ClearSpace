@@ -41,13 +41,14 @@ The exact UI framework and supported Windows versions will be finalized as imple
 - [x] Provide a largest-files query from the inventory result
 - [x] Add read-only folder aggregation with direct and descendant totals
 - [x] Add hash-confirmed duplicate detection
+- [x] Add read-only file-type aggregation with normalized extensions, extensionless files, counts, and byte totals
 - [ ] Build a review-first cleanup planner
 - [ ] Add safe Recycle Bin integration and operation reporting
 - [ ] Add interactive storage visualization and polished desktop UX
 
 ## Development
 
-The `src/ClearSpace.Core` library scans explicitly selected folders, reports discovered files and inaccessible paths, supports cancellation and progress reporting, skips reparse points rather than following junctions or symbolic links, calculates direct plus descendant folder usage from scan results, and identifies byte-for-byte duplicate files using size grouping followed by streamed SHA-256 hashing. It does not delete, move, or modify files. A dependency-free test harness and GitHub Actions workflow have been added. Hosted workflow run #2 completed successfully on December 10, 2026, including the .NET 8 core build and all five core checks. A local .NET SDK build has not been run in this environment. Folder aggregation is a pure in-memory operation over scan results and does not access or modify the filesystem. Do not use this project to delete files or rely on it for cleanup until the relevant functionality is implemented, tested, and documented.
+The `src/ClearSpace.Core` library scans explicitly selected folders, reports discovered files and inaccessible paths, supports cancellation and progress reporting, skips reparse points rather than following junctions or symbolic links, calculates direct plus descendant folder usage from scan results, and identifies byte-for-byte duplicate files using size grouping followed by streamed SHA-256 hashing. It also groups inventory results by normalized file extension and reports file counts and byte totals without reopening or modifying files. It does not delete, move, or modify files. A dependency-free test harness and GitHub Actions workflow have been added. Hosted workflow run #2 completed successfully on December 10, 2026, including the .NET 8 core build and all five core checks. A local .NET SDK build has not been run in this environment. Folder aggregation is a pure in-memory operation over scan results and does not access or modify the filesystem. Do not use this project to delete files or rely on it for cleanup until the relevant functionality is implemented, tested, and documented.
 
 ## License
 
