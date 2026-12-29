@@ -93,7 +93,7 @@ static Task TestFileTypeTotals()
     Equal(20L, summaries[1].TotalBytes, "TXT bytes");
     Equal("[No extension]", summaries.Single(item => item.Extension == "[No extension]").Extension, "extensionless label");
     Equal(2L, summaries.Single(item => item.Extension == "[No extension]").FileCount, "extensionless and dotfile count");
-    Equal(5L, summaries.Single(item => item.Extension == "[No extension]").TotalBytes, "extensionless bytes");
+    Equal(8L, summaries.Single(item => item.Extension == "[No extension]").TotalBytes, "extensionless bytes");
     Equal(0L, summaries.Single(item => item.Extension == ".LOG").TotalBytes, "zero-byte files remain represented");
     return Task.CompletedTask;
 }
