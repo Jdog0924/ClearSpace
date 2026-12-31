@@ -44,6 +44,7 @@ The exact UI framework and supported Windows versions will be finalized as imple
 - [x] Add read-only file-type aggregation with normalized extensions, extensionless files, counts, and byte totals
 - [ ] Build a review-first cleanup planner
 - [ ] Add safe Recycle Bin integration and operation reporting
+- [x] Provide a path-free overview with normalized storage shares for future charts
 - [ ] Add interactive storage visualization and polished desktop UX
 
 ## Development
