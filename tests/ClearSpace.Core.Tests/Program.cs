@@ -313,11 +313,6 @@ static void True(bool value, string description)
     if (!value) throw new InvalidOperationException(description);
 }
 
-sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
-{
-    public void Report(T value) => report(value);
-}
-
 static Task TestOverview()
 {
     var root = Path.Combine(Path.GetTempPath(), "private-folder");
@@ -335,4 +330,9 @@ static Task TestOverview()
     Equal(0L, empty.TotalBytes, "empty total");
     Equal(0, empty.FileTypes.Count, "empty slices");
     return Task.CompletedTask;
+}
+
+sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
+{
+    public void Report(T value) => report(value);
 }
