@@ -4,6 +4,7 @@ var tests = new (string Name, Func<Task> Run)[]
 {
     ("folder totals include direct files and descendants", TestFolderTotals),
     ("empty roots return no folder summaries", TestEmptyRoots),
+    ("overview reports exact path-free totals and grouped shares", TestOverview),
     ("file type totals group extensions and account for extensionless files", TestFileTypeTotals),
     ("files outside the selected root are excluded", TestRootBoundary),
     ("scanner inventories files and reports progress", TestScanner),
@@ -310,6 +311,25 @@ static void Equal<T>(T expected, T actual, string description)
 static void True(bool value, string description)
 {
     if (!value) throw new InvalidOperationException(description);
+}
+
+static Task TestOverview()
+{
+    var root = Path.Combine(Path.GetTempPath(), "private-folder");
+    var scan = new StorageScanResult(
+        new[] { Entry(Path.Combine(root, "private.txt"), 80), Entry(Path.Combine(root, "photo.png"), 15), Entry(Path.Combine(root, "sound.wav"), 5) },
+        new[] { new StorageScanIssue(root, "Skipped") }, 1, 1);
+    var overview = StorageOverview.FromScan(scan, 1);
+    Equal(100L, overview.TotalBytes, "overview total");
+    Equal(3L, overview.FileCount, "overview count");
+    Equal(1L, overview.SkippedPaths, "skipped paths");
+    Equal("Other", overview.FileTypes[1].Label, "remaining categories");
+    Equal(20L, overview.FileTypes[1].Bytes, "remaining bytes");
+    Equal(1d, Math.Round(overview.FileTypes.Sum(slice => slice.Fraction), 8), "share total");
+    var empty = StorageOverview.FromScan(new StorageScanResult(Array.Empty<StorageFileEntry>(), Array.Empty<StorageScanIssue>(), 0, 0));
+    Equal(0L, empty.TotalBytes, "empty total");
+    Equal(0, empty.FileTypes.Count, "empty slices");
+    return Task.CompletedTask;
 }
 
 sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
